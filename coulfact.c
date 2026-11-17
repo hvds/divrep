@@ -121,6 +121,17 @@ uint simple_valuation(ulong n, ulong p) {
     return v;
 }
 
+/* Return v = valuation(n,p), store n/p^v in *res. */
+uint simple_divaluation(ulong *res, ulong n, ulong p) {
+    uint v = 0;
+    while ((n % p) == 0) {
+        ++v;
+        n /= p;
+    }
+    *res = n;
+    return v;
+}
+
 uint simple_prime_count(ulong n) {
     mpz_t zn, zc;
     mpz_init_set_ui(zn, n);
