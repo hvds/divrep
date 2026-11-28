@@ -1073,6 +1073,31 @@ static ulong cost_start(t_node *lp, ulong p) {
     }
 }
 
+/* The start for sampling run primes from about q0 in a loop over the
+ * primes after p up to cap below the node at lp: one less than q0, or
+ * if fewer than run primes not known at lp lie in [q0, cap], far enough
+ * below cap that they do (or p, if none is). The last point of a sample
+ * is at cap itself, which is rarely prime: taken from q0, its sample
+ * would be empty, and the point priced as if its children cost nothing.
+ */
+static ulong sample_start(
+    t_node *lp, ulong p, double q0, ulong cap, uint run
+) {
+    ulong q = (ulong)q0;
+    ulong start = (q > p) ? q - 1 : p, back = 64;
+    while (start > p) {
+        uint m = 0;
+        for (q = next_prime(start); q <= cap && m < run; q = next_prime(q))
+            if (!known_prime(lp, q))
+                ++m;
+        if (m == run)
+            break;
+        start = (start - p > back) ? start - back : p;
+        back *= 2;
+    }
+    return start;
+}
+
 static double ke_slimit(t_kepos *kp);
 
 /* The range (lo, hi] and exponent of the next allocation at a position.
@@ -2512,10 +2537,9 @@ static double wa_loop(
     double a = p + 1, b = cap, qs[WA_MAXPTS], ms[WA_MAXPTS];
     for (uint j = 0; j < pts; ++j) {
         double q0 = a * pow(b / a, (double)j / (pts - 1));
-        ulong q = (ulong)q0;
+        ulong q = sample_start(pl, p, q0, cap, wa_sample.run);
         double sum = 0;
         uint m = 0;
-        q = (q > p) ? q - 1 : p;
         while (m < wa_sample.run) {
             q = next_prime(q);
             if (q > cap)
@@ -3127,10 +3151,9 @@ static double ja_e2loop(
     double a = p + 1, b = cap, qs[JA_E2PTS], ms[JA_E2PTS];
     for (uint j = 0; j < JA_E2PTS; ++j) {
         double q0 = a * pow(b / a, (double)j / (JA_E2PTS - 1));
-        ulong q = (ulong)q0;
+        ulong q = sample_start(pl, p, q0, cap, JA_E2RUN);
         double sum = 0;
         uint m = 0;
-        q = (q > p) ? q - 1 : p;
         while (m < JA_E2RUN) {
             q = next_prime(q);
             if (q > cap)
